@@ -1,0 +1,224 @@
+zad 1
+#!/bin/bash
+login=$1
+
+sciezka=$(grep "^$login:" /etc/passwd | cut -d':' -f7)
+
+if [[ -n "$sciezka" ]]; then
+    echo "Ścieżka do terminala użytkownika $login to: $sciezka"
+else
+    echo "Nie znaleziono takiego użytkownika lub brak ścieżki."
+fi
+
+chmod +x zadanie1.sh
+./zadanie1.sh root
+
+zad 2
+
+#!/bin/bash
+suma_calkowita=0
+
+function oblicz_rozmiar {
+    local obecny_katalog=$1
+   
+    for element in "$obecny_katalog"/*; do
+        if [[ -f "$element" ]]; then
+            # Przechwycenie wyjścia polecenia stat do zmiennej
+            rozmiar=$(stat -c%s "$element")
+            suma_calkowita=$((suma_calkowita + rozmiar))
+        elif [[ -d "$element" ]]; then
+            oblicz_rozmiar "$element"
+        fi
+    done
+}
+
+oblicz_rozmiar "$1"
+echo "Całkowity rozmiar plików: $suma_calkowita bajtów"
+
+
+chmod +x zadanie2.sh
+./zadanie2.sh /etc
+
+zad 3
+
+#!/bin/bash
+katalog=$1
+uzytkownik=$(whoami)
+data=$(date +%Y-%m-%d)
+katalog_docelowy=~/backups
+nazwa_archiwum="${uzytkownik}_backup_${data}.tar"
+
+# Tworzenie katalogu docelowego, jeśli nie istnieje
+mkdir -p "$katalog_docelowy"
+
+# Zapisujemy znalezione pliki tekstowe
+pliki_txt=$(find "$katalog" -type f -name "*.txt")
+
+if [[ -n "$pliki_txt" ]]; then
+    # Tworzymy archiwum 
+    tar -cf "$katalog_docelowy/$nazwa_archiwum" $pliki_txt
+    echo "Utworzono archiwum: $katalog_docelowy/$nazwa_archiwum"
+else
+    echo "Brak plików *.txt w podanym folderze."
+fi
+
+chmod +x zadanie3.sh
+./zadanie3.sh /sciezka/do/jakiegos/folderu
+
+zad 4
+server.sh
+
+#!/bin/bash
+fifo_serwera="fifo_serwera"
+
+# Tworzy potok nazwany jeśli nie istnieje
+[[ -p $fifo_serwera ]] || mkfifo $fifo_serwera
+
+echo "Serwer nasłuchuje..."
+while [[ true ]]; do
+    if read dane < $fifo_serwera; then
+        # Wyciąganie pół rozdzielonych średnikiem
+        slowo=$(echo "$dane" | cut -d ';' -f1)
+        fifo_klienta=$(echo "$dane" | cut -d ';' -f2)
+        
+        # Obliczenia zliczające samogłoski polskiego alfabetu 
+        ilosc_samoglosek=$(echo "$slowo" | grep -o -i "[aeiouyąęó]" | wc -l)
+        
+        # Wysłanie wyniku do potoku klienta
+        echo "$ilosc_samoglosek" > "$fifo_klienta"
+    fi
+done
+
+klient.sh
+
+#!/bin/bash
+slowo=$1
+fifo_serwera="fifo_serwera"
+# Unikalna nazwa potoku oparta na numerze procesu ($$)
+fifo_klienta="klient_fifo_$$" 
+
+mkfifo $fifo_klienta
+
+# Wysłanie danych do serwera (słowo;ścieżka_potoku_klienta)
+echo "$slowo;$fifo_klienta" > $fifo_serwera
+
+# Oczekiwanie na wynik z serwera
+read wynik < $fifo_klienta
+
+echo "Słowo '$slowo' zawiera samogłosek: $wynik"
+
+# Posprzątanie własnego pliku FIFO i zakończenie działania
+rm $fifo_klienta
+
+
+nadanie uprawnień i uruchomienie
+chmod +x serwer.sh klient.sh
+./serwer.sh &
+./klient.sh autostrada
+
+zad 5
+sprawdzacz.sh
+
+#!/bin/bash
+folder_glowny=$1
+
+for katalog in "$folder_glowny"/*; do
+ 
+    if [[ -d "$katalog" ]]; then 
+        plik_c=$(ls "$katalog"/*_zadanie.c 2>/dev/null)
+        
+        if [[ -f "$plik_c" ]]; then
+            nazwa_pliku=$(basename "$plik_c")
+            # Wycięcie numeru albumu z nazwy 
+            nr_albumu=${nazwa_pliku%_zadanie.c}
+            
+            echo "--------------------------------"
+            echo "Student nr albumu: $nr_albumu"
+            echo "--------------------------------"
+            
+            plik_wykonywalny="$katalog/program"
+            
+            
+            gcc "$plik_c" -o "$plik_wykonywalny"
+           
+            if [[ -x "$plik_wykonywalny" ]]; then
+                echo "Wynik dla 5: $("$plik_wykonywalny" 5)"
+                echo "Wynik dla 10: $("$plik_wykonywalny" 10)"
+                echo "Wynik dla 30: $("$plik_wykonywalny" 30)"
+              
+                rm "$plik_wykonywalny"
+            else
+                echo "Błąd kompilacji!"
+            fi
+          
+            while [[ true ]]; do
+                read -p "Podaj punkty (lub wpisz 'kod', by zobaczyć źródło): " wejscie
+                if [[ "$wejscie" == "kod" ]]; then
+                    cat "$plik_c"
+                    echo ""
+                else
+                    echo "$wejscie" > "$katalog/ocena_$nr_albumu.txt"
+                    echo "Zapisano punkty dla $nr_albumu."
+                    break # Przerywamy pętlę i automatycznie przechodzimy do kolejnego studenta
+                fi
+            done
+        fi
+    fi
+done
+
+
+weryfikator.sh
+
+#!/bin/bash
+folder_glowny=$1
+
+for katalog in "$folder_glowny"/*; do
+    if [[ -d "$katalog" ]]; then
+        plik_c=$(ls "$katalog"/*_zadanie.c 2>/dev/null)
+        
+        if [[ -f "$plik_c" ]]; then
+            nazwa_pliku=$(basename "$plik_c")
+            nr_albumu=${nazwa_pliku%_zadanie.c}
+            
+            
+            ocena_txt=$(ls "$katalog"/*.txt 2>/dev/null)
+            
+            # Operator -z sprawdza czy string z wynikiem (długość) równa się 0
+            if [[ -z "$ocena_txt" ]]; then
+                echo "Brak wpisanej oceny dla studenta o nr albumu: $nr_albumu"
+            fi
+        fi
+    fi
+done
+
+tworzenie katalogu, pod katalogu i plikuu
+mkdir -p studenci/Konrad_300204
+touch studenci/Konrad/300204_zadanie.c
+
+
+3002004_zadanie.c
+
+#include <stdio.h>
+#include <stdlib.h>
+
+unsigned long long silnia(int n) {
+    if (n == 0 || n == 1) return 1;
+    unsigned long long wynik = 1;
+    for (int i = 2; i <= n; i++) wynik *= i;
+    return wynik;
+}
+
+int main(int argc, char *argv[]) {
+    if (argc == 2) {
+        int liczba = atoi(argv[1]);
+        printf("%llu\n", silnia(liczba));
+    }
+    return 0;
+}
+
+
+nadanie uprawnień i uruchomienie
+chmod +x sprawdzacz.sh weryfikator.sh
+./sprawdzacz.sh nazwa_katalogu_ze_studentami
+./weryfikator.sh nazwa_katalogu_ze_studentami
+
