@@ -1,0 +1,187 @@
+Zadanie 1
+
+ps aux
+
+Zadanie 2
+
+//petla.sh:
+#!/bin/bash
+while true; do
+    echo "Działam (PID: $$)"
+    sleep 5
+done
+
+//uruchomienie  kilka razy z różnymi priorytetami
+
+chmod +x petla.sh
+nice -n 19 ./petla.sh > /dev/null &
+nice -n 10 ./petla.sh > /dev/null &
+nice -n 0 ./petla.sh > /dev/null &
+
+//Sprawdzenie zużycia zasobów i numery PID:
+
+top
+
+//Zmiena priorytetów działającym procesom
+
+sudo renice -n -5 -p <PID_procesu_z_19>
+renice -n 19 -p <PID_procesu_z_0>
+
+//Ponowne sprawdzenie w top, czy zużycie zasobów się zmieniło. Na koniec zabij procesy komendą killall petla.sh.
+
+Zadanie 3
+
+//Wykorzystujemy ten sam skrypt petla.sh z Zadania 2.
+
+./petla.sh &
+
+//Lista procesów w tle w bieżącym terminalu
+
+jobs
+
+//Otwieramy nowy terminal (Terminal 2) i wyświetl procesy z poprzedniego terminala:
+
+ps aux | grep petla.sh
+
+//Próba wznowienia na pierwszy plan (Terminal 2):
+
+fg
+
+//komunikat brak bieżącego zadania / no current job – nie można tego zrobić z innego terminala).
+//Próba zabicia procesu:
+//W Terminalu 2: kill <PID_skryptu> (zadziałało!).
+//Uruchomienie skryptu ponownie w Terminalu 1 (./petla.sh &) i zabij go tam: kill %1 lub kill <PID_skryptu> (zadziałało!).
+
+//Test zamknięcia terminali:
+
+./petla.sh &
+ps aux | grep petla.sh
+//Procesu już nie ma
+
+Zadanie 4
+
+nohup ./petla.sh &
+
+//wyłączenie terminala i włączenie nowego
+
+ps aux | grep petla.sh
+
+//proces nadal działa
+
+//Wylogowanie się, zalogowanie ponownie i znów sprawdzamy:
+ps aux | grep petla.sh
+//Próba wznowienia na pierwszy plan:
+fg
+//(Nie zadziałało w nowym terminalu).
+//zabicie procesu i sprawdzenie pliku
+kill <PID_skryptu>
+cat nohup.out
+//uruchomienie i przekierowanie do własnego pliki, wyświetlenie go i zabicie procesu
+nohup ./petla.sh > moj_wynik.txt &
+cat moj_wynik.txt
+killall petla.sh
+
+Zadanie 5
+
+//dodatnie.sh:
+#!/bin/bash
+if [[ $1 -gt 0 && $2 -gt 0 && $3 -gt 0 ]]; then
+    exit 1
+else
+    exit 0
+fi
+
+//trojkat.sh:
+#!/bin/bash
+if [[ $(($1 + $2)) -gt $3 && $(($1 + $3)) -gt $2 && $(($2 + $3)) -gt $1 ]]; then
+    exit 1
+else
+    exit 0
+fi
+
+//glowny5.sh:
+#!/bin/bash
+./dodatnie.sh "$1" "$2" "$3" &
+pid1=$!
+
+./trojkat.sh "$1" "$2" "$3" &
+pid2=$!
+
+wait $pid1
+wynik1=$?
+
+wait $pid2
+wynik2=$?
+
+if [[ $wynik1 -eq 1 && $wynik2 -eq 1 ]]; then
+    echo "Z podanych odcinków MOŻNA zbudować trójkąt."
+else
+    echo "Z podanych odcinków NIE MOŻNA zbudować trójkąta."
+fi
+
+
+
+chmod +x dodatnie.sh trojkat.sh glowny5.sh
+./glowny5.sh 3 4 5
+./glowny5.sh 1 2 10
+
+Zadanie 6
+
+//losuj.sh:
+#!/bin/bash
+# Losujemy n z zakresu od 1 do 20 (aby kod wyjścia zmieścił się w 0-255)
+n=$(( RANDOM % 20 + 1 ))
+parzyste=0
+
+for (( i=0; i<n; i++ )); do
+    liczba=$(( RANDOM % 100 + 1 ))
+    if [[ $(( liczba % 2 )) -eq 0 ]]; then
+        parzyste=$(( parzyste + 1 ))
+    fi
+done
+
+exit $parzyste
+
+//glowny6.sh:
+#!/bin/bash
+max=0
+
+function obsluga_sigint {
+    echo "Nie można zakończyć działania skryptu."
+}
+
+function obsluga_sigusr1 {
+    ./losuj.sh &
+    pid_los=$!
+    wait $pid_los
+    wynik=$?
+    echo "Wylosowano parzystych: $wynik"
+    if [[ $wynik -gt $max ]]; then
+        max=$wynik
+    fi
+}
+
+function obsluga_sigusr2 {
+    echo "Największa dotąd otrzymana liczba: $max"
+    exit 0
+}
+
+trap obsluga_sigint SIGINT
+trap obsluga_sigusr1 SIGUSR1
+trap obsluga_sigusr2 SIGUSR2
+
+echo "Skrypt działa. Mój PID to: $$"
+
+while true; do
+    sleep 1
+done
+
+//terminal 1
+chmod +x losuj.sh glowny6.sh
+./glowny6.sh
+
+//terminal 2- wysyłamy sygnały do niego
+kill -s SIGINT <PID>
+kill -s SIGUSR1 <PID>
+kill -s SIGUSR1 <PID>
+kill -s SIGUSR2 <PID>
