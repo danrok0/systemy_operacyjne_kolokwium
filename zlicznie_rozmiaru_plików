@@ -1,0 +1,18 @@
+#!/bin/bash
+suma_calkowita=0
+
+function oblicz_rozmiar {
+    local obecny_katalog=$1
+    
+    for element in "$obecny_katalog"/*; do
+        if [[ -f "$element" ]]; then
+            rozmiar=$(stat -c%s "$element")
+            suma_calkowita=$((suma_calkowita + rozmiar))
+        elif [[ -d "$element" ]]; then
+            oblicz_rozmiar "$element"
+        fi
+    done
+}
+
+oblicz_rozmiar "$1"
+echo "Całkowity rozmiar plików: $suma_calkowita bajtów"
