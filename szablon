@@ -1,0 +1,50 @@
+#!/bin/bash
+
+
+if [[ $# -lt 1 ]]; then
+    echo "Użycie: $0 <argument1>"
+    exit 1
+fi
+
+arg1=$1
+wynik_globalny=0
+
+function nazwa_funkcji {
+    local parametr=$1
+    # instrukcje...
+    return 0 # zwraca liczbę 0-255
+}
+
+function obsluga_sygnalu {
+    echo "Otrzymano sygnał! Aktualny wynik: $wynik_globalny"
+}
+
+
+trap obsluga_sygnalu SIGUSR1
+# trap "echo 'Nie można przerwać'" SIGINT
+
+echo "Start skryptu. Mój PID to: $$"
+
+
+
+# Wariant A:
+for element in "$arg1"/*; do
+    if [[ -f "$element" ]]; then
+        echo "Plik: $element"
+    elif [[ -d "$element" ]]; then
+        echo "Katalog: $element"
+    fi
+done
+
+# Wariant B: Uruchomienie innego skryptu w tle i odbiór wyniku
+# ./pomocniczy.sh "$arg1" &
+# pid_pomocniczy=$!
+# wait $pid_pomocniczy
+# kod_wyjscia=$?
+
+# Wariant C: Nieskończona pętla (dla serwera FIFO lub czekania na sygnały)
+# while true; do
+#     sleep 1
+# done
+
+exit 0
