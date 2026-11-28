@@ -1,0 +1,33 @@
+#!/bin/bash
+folder_glowny=$1
+
+for katalog in "$folder_glowny"/*; do
+    if [[ -d "$katalog" ]]; then 
+        plik_c=$(ls "$katalog"/*_zadanie.c 2>/dev/null | head -n 1)
+        if [[ -f "$plik_c" ]]; then
+            nazwa_pliku=$(basename "$plik_c")
+            nr_albumu=${nazwa_pliku%_zadanie.c}
+            plik_wykonywalny="$katalog/program_$nr_albumu"
+            
+            echo "Sprawdzam studenta: $nr_albumu"
+            gcc "$plik_c" -o "$plik_wykonywalny" 2>/dev/null
+            
+            if [[ -x "$plik_wykonywalny" ]]; then
+                echo "Dla 5: $("$plik_wykonywalny" 5)"
+                echo "Dla 10: $("$plik_wykonywalny" 10)"
+                echo "Dla 30: $("$plik_wykonywalny" 30)"
+                rm "$plik_wykonywalny"
+            fi
+            
+            while [[ true ]]; do
+                read -p "Wpisz punkty (lub 'kod'): " wejscie
+                if [[ "$wejscie" == "kod" ]]; then
+                    cat "$plik_c"
+                else
+                    echo "$wejscie" > "$katalog/ocena_${nr_albumu}.txt"
+                    break
+                fi
+            done
+        fi
+    fi
+done
