@@ -1,0 +1,13 @@
+#!/bin/bash
+# Losujemy n z zakresu od 1 do 20 (aby kod wyjścia zmieścił się w 0-255)
+n=$(( RANDOM % 20 + 1 ))
+parzyste=0
+
+for (( i=0; i<n; i++ )); do
+    liczba=$(( RANDOM % 100 + 1 ))
+    if [[ $(( liczba % 2 )) -eq 0 ]]; then
+        parzyste=$(( parzyste + 1 ))
+    fi
+done
+
+exit $parzyste
