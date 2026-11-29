@@ -1,0 +1,334 @@
+// =========================================================================
+// ZADANIE 1
+// =========================================================================
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char s1[256], s2[256];
+
+    printf("Podaj pierwszy napis: ");
+    scanf("%255s", s1);
+    printf("Podaj drugi napis: ");
+    scanf("%255s", s2);
+
+    FILE *f_predzej = fopen("predzej.txt", "w");
+    if (f_predzej == NULL) {
+        perror("Blad otwarcia predzej.txt");
+        return 1;
+    }
+
+    if (strcmp(s1, s2) <= 0) {
+        fprintf(f_predzej, "%s\n", s1);
+    } else {
+        fprintf(f_predzej, "%s\n", s2);
+    }
+    fclose(f_predzej);
+
+    size_t len1 = strlen(s1);
+    size_t len2 = strlen(s2);
+
+    if (len1 == len2) {
+        fprintf(stderr, "Blad: oba napisy sa tej samej dlugosci.\n");
+    } else {
+        FILE *f_dluzszy = fopen("dluzszy.txt", "w");
+        if (f_dluzszy == NULL) {
+            perror("Blad otwarcia dluzszy.txt");
+            return 1;
+        }
+        if (len1 > len2) {
+            fprintf(f_dluzszy, "%s\n", s1);
+        } else {
+            fprintf(f_dluzszy, "%s\n", s2);
+        }
+        fclose(f_dluzszy);
+    }
+
+    return 0;
+}
+
+
+// =========================================================================
+// ZADANIE 2
+// =========================================================================
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+int tylko_litery(const char *str) {
+    for (int i = 0; str[i] != '\0'; i++) {
+        if (!isalpha((unsigned char)str[i])) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int main() {
+    char imie[100], nazwisko[100];
+    char plik_imie[100], plik_nazwisko[100];
+
+    printf("Podaj imie i nazwisko: ");
+    scanf("%99s %99s", imie, nazwisko);
+
+    if (!tylko_litery(imie) || !tylko_litery(nazwisko)) {
+        fprintf(stderr, "Blad: imie i nazwisko moga zawierac tylko litery.\n");
+        return 1;
+    }
+
+    FILE *f = fopen("baza.txt", "r");
+    if (f == NULL) {
+        perror("Blad otwarcia pliku baza.txt");
+        return 1;
+    }
+
+    int znaleziono = 0;
+    while (fscanf(f, "%99s %99s", plik_imie, plik_nazwisko) == 2) {
+        if (strcmp(imie, plik_imie) == 0 && strcmp(nazwisko, plik_nazwisko) == 0) {
+            znaleziono = 1;
+            break;
+        }
+    }
+    fclose(f);
+
+    if (znaleziono) {
+        printf("Osoba %s %s znajduje sie w bazie.\n", imie, nazwisko);
+    } else {
+        printf("Osoba %s %s nie zostala znaleziona w bazie.\n", imie, nazwisko);
+    }
+
+    return 0;
+}
+
+
+// =========================================================================
+// ZADANIE 3
+// =========================================================================
+#include <stdio.h>
+
+int main() {
+    FILE *f = fopen("liczby.txt", "r");
+    if (f == NULL) {
+        perror("Blad otwarcia pliku liczby.txt");
+        return 1;
+    }
+
+    int liczba, min, max;
+    if (fscanf(f, "%d", &liczba) != 1) {
+        fprintf(stderr, "Blad: plik jest pusty lub zawiera niepoprawne dane.\n");
+        fclose(f);
+        return 1;
+    }
+
+    min = max = liczba;
+
+    while (fscanf(f, "%d", &liczba) == 1) {
+        if (liczba < min) min = liczba;
+        if (liczba > max) max = liczba;
+    }
+    fclose(f);
+
+    printf("Najmniejsza liczba: %d\n", min);
+    printf("Najwieksza liczba: %d\n", max);
+
+    return 0;
+}
+
+
+// =========================================================================
+// ZADANIE 4
+// =========================================================================
+#include <stdio.h>
+
+int main() {
+    int n, liczba;
+
+    printf("Podaj ilosc liczb n: ");
+    scanf("%d", &n);
+
+    FILE *f_ujemne = fopen("ujemne.txt", "w");
+    FILE *f_dodatnie = fopen("dodatnie.txt", "w");
+
+    if (f_ujemne == NULL || f_dodatnie == NULL) {
+        perror("Blad otwarcia plikow wyjsciowych");
+        if (f_ujemne) fclose(f_ujemne);
+        if (f_dodatnie) fclose(f_dodatnie);
+        return 1;
+    }
+
+    for (int i = 0; i < n; i++) {
+        printf("Podaj liczbe %d: ", i + 1);
+        scanf("%d", &liczba);
+
+        if (liczba < 0) {
+            fprintf(f_ujemne, "%d\n", liczba);
+        } else if (liczba > 0) {
+            fprintf(f_dodatnie, "%d\n", liczba);
+        } else {
+            fprintf(stderr, "Blad: podano liczbe 0 (pominieto).\n");
+        }
+    }
+
+    fclose(f_ujemne);
+    fclose(f_dodatnie);
+
+    return 0;
+}
+
+
+// =========================================================================
+// ZADANIE 5
+// =========================================================================
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    FILE *pipe = popen("ls -A ~", "r");
+    if (pipe == NULL) {
+        perror("Blad popen");
+        return 1;
+    }
+
+    char bufor[256];
+    char najdluzsza[256] = "";
+    char najkrotsza[256] = "";
+    int pierwsza = 1;
+
+    while (fgets(bufor, sizeof(bufor), pipe) != NULL) {
+        bufor[strcspn(bufor, "\n")] = '\0';
+
+        if (pierwsza) {
+            strcpy(najdluzsza, bufor);
+            strcpy(najkrotsza, bufor);
+            pierwsza = 0;
+        } else {
+            if (strlen(bufor) > strlen(najdluzsza)) {
+                strcpy(najdluzsza, bufor);
+            }
+            if (strlen(bufor) < strlen(najkrotsza)) {
+                strcpy(najkrotsza, bufor);
+            }
+        }
+    }
+
+    pclose(pipe);
+
+    if (!pierwsza) {
+        printf("Najdluzsza nazwa: %s\n", najdluzsza);
+        printf("Najkrotsza nazwa: %s\n", najkrotsza);
+    } else {
+        printf("Katalog domowy jest pusty.\n");
+    }
+
+    return 0;
+}
+
+
+// =========================================================================
+// ZADANIE 6
+// =========================================================================
+#include <stdio.h>
+
+int policz_slowa(const char *nazwa_pliku) {
+    char polecenie[256];
+    snprintf(polecenie, sizeof(polecenie), "wc -w < %s", nazwa_pliku);
+
+    FILE *pipe = popen(polecenie, "r");
+    if (pipe == NULL) {
+        perror("Blad popen");
+        return -1;
+    }
+
+    int slowa = -1;
+    fscanf(pipe, "%d", &slowa);
+    pclose(pipe);
+
+    return slowa;
+}
+
+int main() {
+    const char *plik1 = "plik1.txt";
+    const char *plik2 = "plik2.txt";
+
+    int s1 = policz_slowa(plik1);
+    int s2 = policz_slowa(plik2);
+
+    if (s1 < 0 || s2 < 0) {
+        fprintf(stderr, "Blad podczas zliczania slow (sprawdz czy pliki istnieja).\n");
+        return 1;
+    }
+
+    if (s1 > s2) {
+        printf("Wiecej slow ma %s (%d vs %d).\n", plik1, s1, s2);
+    } else if (s2 > s1) {
+        printf("Wiecej slow ma %s (%d vs %d).\n", plik2, s2, s1);
+    } else {
+        printf("Oba pliki maja tyle samo slow (%d).\n", s1);
+    }
+
+    return 0;
+}
+
+
+// =========================================================================
+// ZADANIE 7
+// =========================================================================
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    int wybor;
+    printf("Wybierz format archiwum dla folderu 'temp':\n");
+    printf("1. *.tar\n");
+    printf("2. *.zip\n");
+    printf("Wybor: ");
+    scanf("%d", &wybor);
+
+    if (wybor == 1) {
+        system("tar -cvf temp.tar temp");
+    } else if (wybor == 2) {
+        system("zip -r temp.zip temp");
+    } else {
+        fprintf(stderr, "Nieprawidlowy wybor.\n");
+        return 1;
+    }
+
+    return 0;
+}
+
+
+// =========================================================================
+// ZADANIE 8
+// =========================================================================
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    int wybor;
+
+    do {
+        printf("\n--- MENU ---\n");
+        printf("1. Utworz plik dane.txt\n");
+        printf("2. Utworz katalog inne\n");
+        printf("3. Usun plik dane.txt\n");
+        printf("4. Usun katalog inne\n");
+        printf("5. Skopiuj dane.txt do katalogu inne\n");
+        printf("6. Przenies dane.txt do katalogu inne\n");
+        printf("0. Wyjscie\n");
+        printf("Wybor: ");
+        scanf("%d", &wybor);
+
+        switch (wybor) {
+            case 1: system("touch dane.txt"); break;
+            case 2: system("mkdir -p inne"); break;
+            case 3: system("rm -f dane.txt"); break;
+            case 4: system("rm -rf inne"); break;
+            case 5: system("cp dane.txt inne/"); break;
+            case 6: system("mv dane.txt inne/"); break;
+            case 0: printf("Koniec programu.\n"); break;
+            default: fprintf(stderr, "Nieprawidlowa opcja.\n");
+        }
+    } while (wybor != 0);
+
+    return 0;
+}
